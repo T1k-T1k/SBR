@@ -1,0 +1,190 @@
+local Workspace = game:GetService("Workspace")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TeleportService = game:GetService("TeleportService")
+
+local LocalPlayer = Players.LocalPlayer
+
+local BoredLibrary = loadstring(game:HttpGet("https://raw.githubusercontent.com/T1k-T1k/SakuraHub_RECODE/refs/heads/main/UILibs/BoredLib.lua"))()
+
+--[[  
+local queueteleport = queue_on_teleport or (syn and syn.queue_on_teleport) 
+    or (fluxus and fluxus.queue_on_teleport)
+
+if queueteleport then
+	queueteleport("loadstring(game:HttpGet('https://raw.githubusercontent.com/SkaiScript/JoJoTycoon/main/AutoSBR', true))()")
+end
+]]
+
+-- 1. Anticheat bypass
+
+local function deleteTargetObjects(parent)
+    BoredLibrary.prompt("Anticheat", "Starting to bypass anticheat...", 1)
+
+    local targets = {}
+
+    local function scan(obj)
+        local name = obj.Name:lower()
+        if name:find("anticheat") or name:find("exit") or name:find("start") or name:find("entrance") then
+            table.insert(targets, obj)
+        end
+        for _, child in ipairs(obj:GetChildren()) do
+            scan(child)
+        end
+    end
+
+    pcall(function()
+        scan(parent)
+        for _, obj in ipairs(targets) do
+            pcall(function() obj:Destroy() end)
+        end
+    end)
+
+    task.wait(0.15)
+    BoredLibrary.prompt("Done!", "The anticheat was successfully bypassed!", 1)
+end
+
+-- 2. Teleport the player to the final
+
+local function teleportToEnd()
+	local character = LocalPlayer.Character
+	if not character then return false end
+
+	local hrp = character:FindFirstChild("HumanoidRootPart")
+	if not hrp then return false end
+
+	local endFolder = Workspace:FindFirstChild("End")
+	local endPart = endFolder and endFolder:FindFirstChild("End")
+	if not endPart then return false end
+
+	BoredLibrary.prompt("Teleporting...", "Teleporting player to the finish line", 1)
+	task.wait(0.1)
+
+	local ok = pcall(function()
+		hrp.CFrame = endPart.CFrame
+	end)
+
+	if ok then
+		BoredLibrary.prompt("Success!", "The player has been successfully teleported!", 1.2)
+	end
+
+	return ok
+end
+
+-- 3. Logic of teleportation to another place
+
+--[[
+local function teleportToPlace(placeId)
+	local player = Players.LocalPlayer
+	pcall(function()
+		TeleportService:Teleport(placeId, player)
+	end)
+end
+]]
+
+-- 4. Create lobby logic
+
+local function fireCreationRemote()
+    local creation = ReplicatedStorage:FindFirstChild("Creation")
+    if creation then
+        BoredLibrary.prompt("Creating Lobby...", "...", 1)
+        pcall(function()
+            creation:FireServer(
+                1, -- player count
+                "e621gayprotogen", -- password
+                1 -- 0 = Standart SBR, 1 = Mega SBR
+            )
+        end)
+        task.wait(0.2)
+        BoredLibrary.prompt("Done!", "Successfully created lobby!", 1)
+    end
+end
+
+-- 5. Cleaning unnecessary items
+local function cleanUpGui()
+	local gui = LocalPlayer:FindFirstChild("PlayerGui")
+	if not gui then return end
+
+	local settingsGui = gui:FindFirstChild("SettingsGui")
+	if settingsGui then
+		BoredLibrary.prompt("Cleaning...", "Removing unnecessary items", 1)
+		pcall(function()
+			settingsGui:Destroy()
+		end)
+		task.wait(0.1)
+		BoredLibrary.prompt("Done!", "Successfully removed unnecessary items", 1)
+	end
+end
+
+-- 6. timer logic
+
+local function waitForTimerEnd()
+	local gui = LocalPlayer:WaitForChild("PlayerGui")
+
+	local timerGui = gui:FindFirstChild("Timer")
+	if not timerGui then return end
+
+	local countdown = timerGui:FindFirstChild("Countdown")
+	if not countdown then return end
+
+	BoredLibrary.prompt("Waiting...", "Waiting for the timer to end...", 1)
+
+	repeat
+		task.wait(0.05)
+	until countdown.Text == "Race has officially started! Goodluck!"
+
+	task.wait(0.1)
+	BoredLibrary.prompt("Done!", "The timer is up, SBR is ON!", 1)
+end
+
+
+-- 7. main logic
+local function main()
+	BoredLibrary.prompt("Starting...", "Script launched!", 1)
+
+	local gui = LocalPlayer:WaitForChild("PlayerGui", 5)
+
+	local playButton = gui:FindFirstChild("MainMenu") 
+		and gui.MainMenu:FindFirstChild("Play")
+
+	if playButton then
+		--[[
+		teleportToPlace(13251365504) -- Matchmaking
+		return
+		]]
+	end
+
+	deleteTargetObjects(Workspace)
+	cleanUpGui()
+	fireCreationRemote()
+	waitForTimerEnd()
+
+	if teleportToEnd() then
+		--[[
+		task.wait(1)
+		teleportToPlace(6278530225) -- main game
+		]]
+	end
+end
+
+pcall(main)
+
+-- Dynamic removal of objects upon appearance
+Workspace.ChildAdded:Connect(function(child)
+	task.wait()
+	pcall(function()
+		deleteTargetObjects(child)
+	end)
+end)
+
+-- 9. Start Remote
+local startRemote = ReplicatedStorage:FindFirstChild("Start")
+if startRemote then
+	BoredLibrary.prompt("Starting..", "Attempting to start a lobby...", 1)
+	pcall(function()
+		startRemote:FireServer()
+        BoredLibrary.prompt("Start successfully!", "Attempting to start lobby attempt was successfull!", 1)
+        task.wait(0.3)
+        BoredLibrary.prompt("Wait for Teleporting", "Waiting...", 10)
+	end)
+end
